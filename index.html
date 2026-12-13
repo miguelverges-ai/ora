@@ -103,6 +103,8 @@ body.open #panel{position:fixed;right:0;top:0;bottom:calc(37px + env(safe-area-i
     <button id="bPick">Recoger</button>
     <button id="bMe">Centrar en mí</button>
   </div>
+  <div class="row" style="margin-top:8px"><button id="bFit">Ver todo el sector</button><button id="bPlace">Colocar coche a mano</button></div>
+  <label class="chk"><input type="checkbox" id="cWake"> Mantener la pantalla encendida</label>
   <div id="carBox"></div>
   <details>
     <summary>Leyenda y plano</summary>
@@ -113,8 +115,6 @@ body.open #panel{position:fixed;right:0;top:0;bottom:calc(37px + env(safe-area-i
     </div>
     <p>Truco: mantén el dedo 1 segundo sobre el mapa para ubicar ahí un coche aparcado.</p>
     <p>Líneas tomadas del plano oficial del sector 2/3 (SMAP, Ajuntament de Palma) y colocadas sobre el mapa con un margen de unos 5 m. El GPS del móvil también falla 5–15 m, así que ante un aviso mira la acera y las señales. <a href="plano-sector-2-3.pdf">Ver plano oficial (PDF)</a></p>
-    <div class="row"><button id="bPlace">Colocar coche a mano</button><button id="bFit">Ver todo el sector</button></div>
-    <label class="chk"><input type="checkbox" id="cWake"> Mantener la pantalla encendida</label>
   </details>
   <details>
     <summary>Historial de aparcamientos</summary>
@@ -139,14 +139,17 @@ try{localStorage.removeItem('ora23.poly')}catch(e){}
 
 const map=L.map('map',{zoomControl:false,rotate:true,rotateControl:false,touchRotate:false,shiftKeyRotate:false,bearing:0});
 const ATT=' · Plano ORA: SMAP Palma';
+const ESRI='https://{s}.arcgisonline.com/ArcGIS/rest/services/';
+const eo=(o)=>Object.assign({subdomains:['server','services'],maxZoom:20,maxNativeZoom:19},o);
 const BASES={
-  maps:{name:'Estilo Maps',layers:[L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{subdomains:'abcd',maxZoom:20,attribution:'© OpenStreetMap © CARTO'+ATT})]},
-  sat:{name:'Satélite',layers:[L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:20,maxNativeZoom:19,attribution:'Imágenes © Esri'+ATT}),
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager_only_labels/{z}/{x}/{y}{r}.png',{subdomains:'abcd',maxZoom:20,attribution:'© CARTO'})]},
+  maps:{name:'Estilo Maps',layers:[L.tileLayer(ESRI+'World_Street_Map/MapServer/tile/{z}/{y}/{x}',eo({attribution:'Mapa © Esri, HERE, Garmin, © OpenStreetMap'+ATT}))]},
+  sat:{name:'Satélite',layers:[L.tileLayer(ESRI+'World_Imagery/MapServer/tile/{z}/{y}/{x}',eo({attribution:'Imágenes © Esri, Maxar'+ATT})),
+    L.tileLayer(ESRI+'Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}',eo({})),
+    L.tileLayer(ESRI+'Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',eo({}))]},
   osm:{name:'Clásico',layers:[L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:20,maxNativeZoom:19,attribution:'© OpenStreetMap'+ATT})]}
 };
 let base=null;
-function setBase(k){if(!BASES[k])k='maps';if(base)BASES[base].layers.forEach(l=>map.removeLayer(l));base=k;BASES[k].layers.forEach(l=>{l.addTo(map);l.bringToBack()});sv('ora23.base',k);
+function setBase(k){if(!BASES[k])k='maps';if(base)BASES[base].layers.forEach(l=>map.removeLayer(l));base=k;BASES[k].layers.forEach(l=>l.addTo(map));BASES[k].layers.slice().reverse().forEach(l=>l.bringToBack());sv('ora23.base',k);
   const b=document.getElementById('bBase');if(b)b.textContent=BASES[k].name}
 setBase(ld('ora23.base','maps'));
 const sector=L.polygon(ORA.sector,{color:'#111',weight:4,fillColor:'#0a4fa3',fillOpacity:.07}).addTo(map);
