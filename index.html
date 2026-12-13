@@ -47,7 +47,17 @@ summary{cursor:pointer;font-weight:600;color:var(--ink);min-height:36px;display:
 #toast{position:fixed;left:50%;bottom:30%;transform:translateX(-50%);background:#14181f;color:#fff;padding:10px 16px;border-radius:12px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s;z-index:2000;max-width:90vw;text-align:center}
 #toast.on{opacity:1}
 .me{width:18px;height:18px;border-radius:50%;background:#1a73e8;border:3px solid #fff;box-shadow:0 0 0 2px #1a73e8}
-.cari{font-size:26px;line-height:30px;text-align:center;filter:drop-shadow(0 1px 2px #0008)}
+.cari{font-size:26px;line-height:28px;text-align:center;filter:drop-shadow(0 1px 2px #0008)}
+.cari span{display:block;font:800 10px/14px Inter,system-ui;color:#fff;border-radius:6px;padding:0 4px;margin:0 auto -2px;width:max-content}
+button:disabled{opacity:.45}
+#pick{position:fixed;inset:0;background:#0008;display:none;align-items:flex-end;justify-content:center;z-index:3000}
+#pick.on{display:flex}
+#pick .sheet{background:var(--bg);width:100%;max-width:520px;border-radius:18px 18px 0 0;padding:18px 16px calc(env(safe-area-inset-bottom) + 16px);display:flex;flex-direction:column;gap:10px}
+#pick h2{margin:0 0 4px;font-size:19px}
+#pickL{display:flex;flex-direction:column;gap:10px}
+#pickL button{min-height:64px;justify-content:flex-start;gap:12px;font-size:17px;border-width:2px;flex-wrap:wrap}
+#pickL b{color:#fff;border-radius:8px;padding:4px 8px;font-size:13px}
+#pickL small{width:100%;font-weight:400;color:var(--mut);font-size:13px;margin-left:58px;margin-top:-6px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -57,7 +67,8 @@ summary{cursor:pointer;font-weight:600;color:var(--ink);min-height:36px;display:
 <div id="st">Buscando GPS…<small id="acc"></small></div>
 <div id="panel">
   <div class="row">
-    <button class="pri" id="bSave">Guardar dónde aparco</button>
+    <button class="pri" id="bSave">Aparcar</button>
+    <button id="bPick">Recoger</button>
     <button id="bMe">Centrar en mí</button>
   </div>
   <div id="carBox"></div>
@@ -76,13 +87,14 @@ summary{cursor:pointer;font-weight:600;color:var(--ink);min-height:36px;display:
     <div id="hist"></div>
   </details>
 </div>
+<div id="pick" role="dialog" aria-modal="true" aria-labelledby="pickT"><div class="sheet"><h2 id="pickT"></h2><div id="pickL"></div><button id="pickX">Cancelar</button></div></div>
 <div id="toast"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 {
 const ORA={"red":[[[39.580046,2.659703],[39.580461,2.660305]],[[39.580561,2.660456],[39.580977,2.661064]],[[39.581094,2.661236],[39.581392,2.661668]],[[39.58454,2.653216],[39.584282,2.653939]],[[39.58424,2.654072],[39.583973,2.6548]],[[39.583655,2.655688],[39.583382,2.65645]],[[39.583936,2.654905],[39.583702,2.655557]],[[39.582361,2.652645],[39.583058,2.65285]],[[39.58321,2.652886],[39.583829,2.652916]],[[39.583951,2.652916],[39.58451,2.652948]],[[39.584719,2.652954],[39.585013,2.652966]],[[39.583299,2.656686],[39.583031,2.657429]],[[39.582982,2.657565],[39.582793,2.658092]],[[39.582745,2.658223],[39.582483,2.658965]],[[39.582445,2.659069],[39.582051,2.660157]],[[39.581949,2.660442],[39.581545,2.661566]],[[39.5799,2.659721],[39.580936,2.661232]],[[39.581339,2.655435],[39.582065,2.655885]],[[39.582161,2.655945],[39.582709,2.656285]],[[39.582805,2.656345],[39.5833,2.656653]],[[39.583556,2.656591],[39.584035,2.656891]],[[39.584138,2.656955],[39.584638,2.657268]],[[39.584963,2.657469],[39.584765,2.657347]],[[39.584961,2.657687],[39.584768,2.657564]],[[39.58459,2.657454],[39.583485,2.656763]],[[39.584454,2.652537],[39.584521,2.652931]],[[39.584198,2.662539],[39.583607,2.66199]],[[39.583458,2.661847],[39.583203,2.661613]],[[39.583076,2.661498],[39.582305,2.660781]],[[39.584332,2.662337],[39.583916,2.66195]],[[39.583823,2.661864],[39.583303,2.661381]],[[39.583232,2.661306],[39.58284,2.660953]],[[39.583098,2.664044],[39.582675,2.663535]],[[39.582539,2.663347],[39.582183,2.662819]],[[39.582071,2.662667],[39.581816,2.662273]],[[39.581701,2.662123],[39.581618,2.661996]],[[39.584689,2.66257],[39.584908,2.662572]],[[39.584839,2.662308],[39.5845,2.662305]],[[39.581045,2.661394],[39.581489,2.662044]],[[39.581519,2.662088],[39.582541,2.663592]],[[39.581625,2.6635],[39.581534,2.663476]]],"blue":[[[39.579263,2.660724],[39.579633,2.659689]],[[39.579206,2.660884],[39.578694,2.662319]],[[39.580099,2.65838],[39.580298,2.657824]],[[39.580342,2.6577],[39.580604,2.656964]],[[39.580648,2.656839],[39.580868,2.656222]],[[39.580906,2.656118],[39.581163,2.655398]],[[39.581252,2.65515],[39.581547,2.654321]],[[39.581592,2.654194],[39.581797,2.653619]],[[39.581841,2.653495],[39.582068,2.652859]],[[39.581395,2.655251],[39.582135,2.655713]],[[39.582218,2.655759],[39.582756,2.656099]],[[39.58286,2.656163],[39.583348,2.656465]],[[39.580012,2.654647],[39.580621,2.655025]],[[39.580729,2.655094],[39.581154,2.655363]],[[39.579597,2.655239],[39.579659,2.654723]],[[39.57949,2.656124],[39.579578,2.655393]],[[39.579472,2.656278],[39.579319,2.657584]],[[39.581565,2.652772],[39.580593,2.653566]],[[39.580473,2.653662],[39.579999,2.654048]],[[39.581554,2.652662],[39.580579,2.652511]]],"sector":[[39.584869,2.653208],[39.583074,2.653041],[39.582275,2.652829],[39.582015,2.653611],[39.581352,2.655476],[39.581221,2.655859],[39.579851,2.659711],[39.578697,2.662862],[39.579199,2.66361],[39.580189,2.662393],[39.581028,2.661421],[39.581596,2.6622]]};
-const K={car:'ora23.car',hist:'ora23.hist'};
+const K={cars:'ora23.cars',hist:'ora23.hist'};
 const ld=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}};
 const sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const $=id=>document.getElementById(id);
@@ -131,53 +143,73 @@ if('geolocation' in navigator){
 $('bMe').onclick=()=>me?map.setView([me.lat,me.lng],18):toast('Aún sin posición GPS');
 $('bFit').onclick=()=>map.fitBounds(sector.getBounds(),{padding:[10,10]});
 
-/* coche */
-let car=ld(K.car,null),carM=null,placing=false;
-const carIcon=L.divIcon({className:'',html:'<div class="cari">🚗</div>',iconSize:[30,30],iconAnchor:[15,15]});
+/* coches */
+const CARS=[{id:'jazz',name:'Honda Jazz',tag:'JAZZ',col:'#e01b1b'},{id:'asx',name:'Mitsubishi ASX',tag:'ASX',col:'#14894a'}];
+const carById=id=>CARS.find(c=>c.id===id);
+let cars=ld(K.cars,null);
+if(!cars){cars={};const old=ld('ora23.car',null);if(old)cars.jazz=old;sv(K.cars,cars);try{localStorage.removeItem('ora23.car')}catch(e){}}
+const markers={};let placing=null;
+const icon=c=>L.divIcon({className:'',html:`<div class="cari"><span style="background:${c.col}">${c.tag}</span>🚗</div>`,iconSize:[44,44],iconAnchor:[22,30]});
 const ago=t=>{const m=Math.round((Date.now()-t)/60000);return m<1?'ahora mismo':m<60?`hace ${m} min`:m<1440?`hace ${Math.floor(m/60)} h ${m%60} min`:`hace ${Math.floor(m/1440)} d`};
 const zoneTxt={in:'✅ dentro del sector',edge:'✅ calle límite',near:'⚠️ en el límite',out:'❌ fuera del sector',line:'⚠️ junto a línea roja/azul'};
-function saveCar(lat,lng,acc){
-  const r=check([lat,lng],acc);
-  car={lat,lng,acc:acc||0,t:Date.now(),note:'',zone:r.c};
-  sv(K.car,car);const h=ld(K.hist,[]);h.unshift(car);sv(K.hist,h.slice(0,15));
-  drawCar();toast(r.c==='line'?'Guardado · ¡ojo! junto a línea de no aparcar':r.c==='out'?'Guardado · ¡ojo, fuera del sector!':'Aparcamiento guardado');
+const fmt=(t,o)=>new Date(t).toLocaleString('es-ES',o||{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+
+/* selector de coche */
+function pick(title,list,cb){
+  const d=$('pick');$('pickT').textContent=title;
+  $('pickL').innerHTML=list.map(c=>`<button data-id="${c.id}" style="border-color:${c.col}"><b style="background:${c.col}">${c.tag}</b>${esc(c.name)}${cars[c.id]?`<small>aparcado ${esc(ago(cars[c.id].t))}</small>`:''}</button>`).join('');
+  d.classList.add('on');
+  $('pickL').onclick=e=>{const b=e.target.closest('button[data-id]');if(!b)return;d.classList.remove('on');cb(carById(b.dataset.id))};
 }
-function drawCar(){
-  if(carM){map.removeLayer(carM);carM=null}
-  const box=$('carBox');
-  if(!car){box.innerHTML='';renderHist();return}
-  carM=L.marker([car.lat,car.lng],{icon:carIcon}).addTo(map);
-  const z=zoneTxt[car.zone]||'';
-  const nav=`https://www.google.com/maps/dir/?api=1&destination=${car.lat},${car.lng}&travelmode=walking`;
-  box.innerHTML=`<div class="car"><h3>Tu coche · ${esc(ago(car.t))}</h3>
-  <p>${esc(new Date(car.t).toLocaleString('es-ES',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))}${z?' · '+z:''}${car.acc?' · ±'+Math.round(car.acc)+' m':''}</p>
-  <input type="text" id="note" placeholder="Nota (calle, número, acera…)" value="${esc(car.note)}">
-  <div class="row"><button id="bGo">Ver en el mapa</button><a class="btn" href="${nav}" target="_blank" rel="noopener">Cómo llegar</a><button class="dan" id="bDel">Ya lo recogí</button></div></div>`;
-  $('note').oninput=e=>{car.note=e.target.value;sv(K.car,car);const h=ld(K.hist,[]);if(h[0]&&h[0].t===car.t){h[0].note=car.note;sv(K.hist,h)}};
-  $('bGo').onclick=()=>map.setView([car.lat,car.lng],19);
-  $('bDel').onclick=()=>{car=null;sv(K.car,null);drawCar()};
+$('pickX').onclick=()=>$('pick').classList.remove('on');
+$('pick').onclick=e=>{if(e.target.id==='pick')$('pick').classList.remove('on')};
+
+function saveCar(c,lat,lng,acc){
+  const r=check([lat,lng],acc);
+  const rec={car:c.id,lat,lng,acc:acc||0,t:Date.now(),note:'',zone:r.c};
+  cars[c.id]=rec;sv(K.cars,cars);
+  const h=ld(K.hist,[]);h.unshift(rec);sv(K.hist,h.slice(0,20));
+  drawCars();
+  toast(`${c.name}: `+(r.c==='line'?'guardado · ¡ojo! junto a línea de no aparcar':r.c==='out'?'guardado · ¡ojo, fuera del sector!':'aparcamiento guardado'));
+}
+function collect(c){delete cars[c.id];sv(K.cars,cars);drawCars();toast(`${c.name} recogido`)}
+function drawCars(){
+  Object.values(markers).forEach(m=>map.removeLayer(m));
+  const parked=CARS.filter(c=>cars[c.id]);
+  $('carBox').innerHTML=parked.map(c=>{const r=cars[c.id],z=zoneTxt[r.zone]||'';
+    const nav=`https://www.google.com/maps/dir/?api=1&destination=${r.lat},${r.lng}&travelmode=walking`;
+    return `<div class="car" style="border-left:5px solid ${c.col}"><h3>${esc(c.name)} · <span class="ago" data-t="${r.t}">${esc(ago(r.t))}</span></h3>
+    <p>${esc(fmt(r.t))}${z?' · '+z:''}${r.acc?' · ±'+Math.round(r.acc)+' m':''}</p>
+    <input type="text" data-note="${c.id}" placeholder="Nota (calle, número, acera…)" value="${esc(r.note)}">
+    <div class="row"><button data-go="${c.id}">Ver en el mapa</button><a class="btn" href="${nav}" target="_blank" rel="noopener">Cómo llegar</a></div></div>`}).join('');
+  parked.forEach(c=>{const r=cars[c.id];markers[c.id]=L.marker([r.lat,r.lng],{icon:icon(c),zIndexOffset:500}).addTo(map).bindTooltip(c.name)});
+  $('bPick').disabled=!parked.length;
   renderHist();
 }
+$('carBox').oninput=e=>{const id=e.target.dataset.note;if(!id||!cars[id])return;cars[id].note=e.target.value;sv(K.cars,cars);
+  const h=ld(K.hist,[]);const i=h.findIndex(x=>x.t===cars[id].t&&x.car===id);if(i>=0){h[i].note=cars[id].note;sv(K.hist,h)}};
+$('carBox').onclick=e=>{const id=e.target.closest('[data-go]')?.dataset.go;if(id&&cars[id])map.setView([cars[id].lat,cars[id].lng],19)};
 function renderHist(){
   const h=ld(K.hist,[]);
-  $('hist').innerHTML=h.length?h.map((c,i)=>`<div><a href="#" data-i="${i}">${esc(new Date(c.t).toLocaleString('es-ES',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))}</a> ${c.note?'· '+esc(c.note):''}</div>`).join(''):'<p>Aún no hay aparcamientos guardados.</p>';
+  $('hist').innerHTML=h.length?h.map((r,i)=>{const c=carById(r.car)||{name:'Coche'};return `<div><a href="#" data-i="${i}">${esc(fmt(r.t,{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))}</a> · ${esc(c.name)}${r.note?' · '+esc(r.note):''}</div>`}).join(''):'<p>Aún no hay aparcamientos guardados.</p>';
 }
-$('hist').onclick=e=>{const a=e.target.closest('a[data-i]');if(!a)return;e.preventDefault();const c=ld(K.hist,[])[+a.dataset.i];if(c)map.setView([c.lat,c.lng],19)};
+$('hist').onclick=e=>{const a=e.target.closest('a[data-i]');if(!a)return;e.preventDefault();const r=ld(K.hist,[])[+a.dataset.i];if(r)map.setView([r.lat,r.lng],19)};
 $('bSave').onclick=()=>{
   if(!me){toast('Aún sin GPS: usa «Colocar coche a mano»');return}
-  if(me.acc>50)toast('GPS poco preciso (±'+Math.round(me.acc)+' m)');
-  saveCar(me.lat,me.lng,me.acc);
+  pick('¿Qué coche aparcas?',CARS,c=>{if(me.acc>50)toast('GPS poco preciso (±'+Math.round(me.acc)+' m)');saveCar(c,me.lat,me.lng,me.acc)});
 };
-$('bPlace').onclick=()=>{placing=true;toast('Toca en el mapa donde está el coche')};
-map.on('click',e=>{if(placing){placing=false;saveCar(e.latlng.lat,e.latlng.lng,0)}});
-setInterval(()=>{if(car){const h=document.querySelector('.car h3');if(h)h.textContent='Tu coche · '+ago(car.t)}},60000);
-drawCar();
+$('bPick').onclick=()=>{const p=CARS.filter(c=>cars[c.id]);if(!p.length){toast('No hay coches aparcados');return}
+  pick('¿Qué coche recoges?',p,collect)};
+$('bPlace').onclick=()=>pick('¿Qué coche colocas en el mapa?',CARS,c=>{placing=c;toast(`Toca en el mapa donde está el ${c.name}`)});
+map.on('click',e=>{if(placing){const c=placing;placing=null;saveCar(c,e.latlng.lat,e.latlng.lng,0)}});
+setInterval(()=>document.querySelectorAll('.ago').forEach(x=>x.textContent=ago(+x.dataset.t)),60000);
+drawCars();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 let instEv=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;$('bInst').style.display='inline-flex'});
 $('bInst').onclick=async()=>{if(!instEv)return;instEv.prompt();await instEv.userChoice.catch(()=>{});instEv=null;$('bInst').style.display='none'};
 window.addEventListener('appinstalled',()=>{$('bInst').style.display='none';toast('App instalada')});
-if(car)map.setView([car.lat,car.lng],18);
+{const p=CARS.filter(c=>cars[c.id]);if(p.length===1)map.setView([cars[p[0].id].lat,cars[p[0].id].lng],18);else if(p.length>1)map.fitBounds(p.map(c=>[cars[c.id].lat,cars[c.id].lng]),{padding:[60,60],maxZoom:18})}
 }
 </script>
 </body>

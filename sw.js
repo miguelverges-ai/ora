@@ -1,5 +1,5 @@
 // Red primero; sin conexión usa la última copia guardada.
-const CACHE='ora23-v1';
+const CACHE='ora23-v2';
 const SHELL=['./','./index.html','./manifest.json','./icon-192.png','./icon-512.png',
  'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css',
  'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js'];
