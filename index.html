@@ -8,19 +8,19 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
-:root{--ora:#0a4fa3;--ok:#14894a;--warn:#d98a00;--bad:#c62828;--bg:#fff;--ink:#14181f;--mut:#5b6472;--line:#e3e7ee}
+:root{--ora:#0a4fa3;--ok:#14894a;--warn:#c77d00;--bad:#c62828;--bg:#fff;--ink:#14181f;--mut:#5b6472;--line:#e3e7ee}
 @media(prefers-color-scheme:dark){:root{--bg:#12161d;--ink:#eef1f6;--mut:#9aa4b2;--line:#2a313c}}
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
 body{font:16px/1.45 Inter,system-ui,sans-serif;color:var(--ink);background:var(--bg);display:flex;flex-direction:column;overflow:hidden}
 header{background:var(--ora);color:#fff;padding:calc(env(safe-area-inset-top) + 10px) 14px 10px;display:flex;align-items:center;gap:10px}
-header b{font-size:20px;font-weight:800;letter-spacing:-.01em}
+header b{font-size:20px;font-weight:800}
 header .p{background:#fff;color:var(--ora);font-weight:800;border-radius:8px;padding:2px 8px;font-size:15px}
 header span{margin-left:auto;font-size:13px;opacity:.9}
 #map{flex:1;min-height:0}
 #st{padding:10px 14px;font-weight:600;color:#fff;background:var(--mut);display:flex;gap:8px;align-items:center}
-#st.in{background:var(--ok)}#st.edge{background:var(--warn)}#st.out{background:var(--bad)}
-#st small{font-weight:400;opacity:.9;margin-left:auto;text-align:right}
+#st.in{background:var(--ok)}#st.edge{background:var(--ok)}#st.near{background:var(--warn)}#st.out,#st.line{background:var(--bad)}
+#st small{font-weight:400;opacity:.9;margin-left:auto;text-align:right;white-space:nowrap}
 #panel{background:var(--bg);border-top:1px solid var(--line);padding:10px 14px calc(env(safe-area-inset-bottom) + 10px);max-height:45vh;overflow:auto}
 .row{display:flex;flex-wrap:wrap;gap:8px}
 button,.btn{font:600 15px Inter,system-ui,sans-serif;min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;flex:1 1 auto}
@@ -33,15 +33,13 @@ button:focus-visible,.btn:focus-visible{outline:3px solid var(--warn);outline-of
 input[type=text]{font:16px Inter,system-ui;width:100%;min-height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);margin:8px 0}
 details{margin-top:10px;color:var(--mut);font-size:14px}
 summary{cursor:pointer;font-weight:600;color:var(--ink);min-height:36px;display:flex;align-items:center}
-textarea{width:100%;min-height:90px;font:13px ui-monospace,monospace;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:8px}
+.leg{display:flex;flex-direction:column;gap:4px;margin:6px 0}
+.leg i{display:inline-block;width:26px;height:5px;border-radius:3px;margin-right:8px;vertical-align:middle}
 #hist div{padding:6px 0;border-bottom:1px solid var(--line)}
-#edit{display:none;margin-top:8px;padding:10px;border-radius:12px;background:#fff4d6;color:#4a3500;font-size:14px}
-#edit.on{display:block}
-#toast{position:fixed;left:50%;bottom:30%;transform:translateX(-50%);background:#14181f;color:#fff;padding:10px 16px;border-radius:12px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s;z-index:2000}
+#toast{position:fixed;left:50%;bottom:30%;transform:translateX(-50%);background:#14181f;color:#fff;padding:10px 16px;border-radius:12px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s;z-index:2000;max-width:90vw;text-align:center}
 #toast.on{opacity:1}
 .me{width:18px;height:18px;border-radius:50%;background:#1a73e8;border:3px solid #fff;box-shadow:0 0 0 2px #1a73e8}
 .cari{font-size:26px;line-height:30px;text-align:center;filter:drop-shadow(0 1px 2px #0008)}
-.vx{width:18px;height:18px;border-radius:50%;background:#fff;border:3px solid var(--ora)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -55,22 +53,15 @@ textarea{width:100%;min-height:90px;font:13px ui-monospace,monospace;border-radi
     <button id="bMe">Centrar en mí</button>
   </div>
   <div id="carBox"></div>
-  <div id="edit">
-    <b>Modo edición del sector.</b> Toca el mapa para añadir esquinas en orden, siguiendo el contorno del sector. Arrastra un punto para moverlo; tócalo para borrarlo.
-    <div class="row" style="margin-top:8px">
-      <button id="bUndo">Deshacer</button><button class="dan" id="bClr">Borrar todo</button><button class="pri" id="bDone">Hecho</button>
-    </div>
-  </div>
   <details>
-    <summary>Sector y ajustes</summary>
-    <div class="row" style="margin-top:6px">
-      <button id="bEdit">Dibujar / ajustar sector</button>
-      <button id="bPlace">Colocar coche a mano</button>
+    <summary>Leyenda y plano</summary>
+    <div class="leg">
+      <span><i style="background:#111"></i>Límite del sector 2/3 (calles de línea negra: se puede aparcar)</span>
+      <span><i style="background:#e01b1b"></i>Línea roja (0/0 nueva): no aparcar en ese lado</span>
+      <span><i style="background:#1f3fe0"></i>Línea azul (0/0 existente): no aparcar en ese lado</span>
     </div>
-    <p>El límite exacto lo marcan las señales de inicio/fin de zona ORA y el buscador oficial del Ajuntament: <a href="https://residentsora.palma.cat/mobilitatfront/public/ora/">residentsora.palma.cat</a> · <a href="https://mobipalma.mobi/mobilitat/estacionament/ora/ampliacion-ora/">MobiPalma</a>.</p>
-    <p>Copia de seguridad del sector (pégala aquí para restaurarla en otro móvil):</p>
-    <textarea id="txt" spellcheck="false"></textarea>
-    <div class="row"><button id="bCopy">Copiar</button><button id="bLoad">Cargar texto</button></div>
+    <p>Líneas tomadas del plano oficial del sector 2/3 (SMAP, Ajuntament de Palma) y colocadas sobre el mapa con un margen de unos 5 m. El GPS del móvil también falla 5–15 m, así que ante un aviso mira la acera y las señales. <a href="plano-sector-2-3.pdf">Ver plano oficial (PDF)</a></p>
+    <div class="row"><button id="bPlace">Colocar coche a mano</button><button id="bFit">Ver todo el sector</button></div>
   </details>
   <details>
     <summary>Historial de aparcamientos</summary>
@@ -82,100 +73,80 @@ textarea{width:100%;min-height:90px;font:13px ui-monospace,monospace;border-radi
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 {
-const K={poly:'ora23.poly',car:'ora23.car',hist:'ora23.hist'};
+const ORA={"red":[[[39.580046,2.659703],[39.580461,2.660305]],[[39.580561,2.660456],[39.580977,2.661064]],[[39.581094,2.661236],[39.581392,2.661668]],[[39.58454,2.653216],[39.584282,2.653939]],[[39.58424,2.654072],[39.583973,2.6548]],[[39.583655,2.655688],[39.583382,2.65645]],[[39.583936,2.654905],[39.583702,2.655557]],[[39.582361,2.652645],[39.583058,2.65285]],[[39.58321,2.652886],[39.583829,2.652916]],[[39.583951,2.652916],[39.58451,2.652948]],[[39.584719,2.652954],[39.585013,2.652966]],[[39.583299,2.656686],[39.583031,2.657429]],[[39.582982,2.657565],[39.582793,2.658092]],[[39.582745,2.658223],[39.582483,2.658965]],[[39.582445,2.659069],[39.582051,2.660157]],[[39.581949,2.660442],[39.581545,2.661566]],[[39.5799,2.659721],[39.580936,2.661232]],[[39.581339,2.655435],[39.582065,2.655885]],[[39.582161,2.655945],[39.582709,2.656285]],[[39.582805,2.656345],[39.5833,2.656653]],[[39.583556,2.656591],[39.584035,2.656891]],[[39.584138,2.656955],[39.584638,2.657268]],[[39.584963,2.657469],[39.584765,2.657347]],[[39.584961,2.657687],[39.584768,2.657564]],[[39.58459,2.657454],[39.583485,2.656763]],[[39.584454,2.652537],[39.584521,2.652931]],[[39.584198,2.662539],[39.583607,2.66199]],[[39.583458,2.661847],[39.583203,2.661613]],[[39.583076,2.661498],[39.582305,2.660781]],[[39.584332,2.662337],[39.583916,2.66195]],[[39.583823,2.661864],[39.583303,2.661381]],[[39.583232,2.661306],[39.58284,2.660953]],[[39.583098,2.664044],[39.582675,2.663535]],[[39.582539,2.663347],[39.582183,2.662819]],[[39.582071,2.662667],[39.581816,2.662273]],[[39.581701,2.662123],[39.581618,2.661996]],[[39.584689,2.66257],[39.584908,2.662572]],[[39.584839,2.662308],[39.5845,2.662305]],[[39.581045,2.661394],[39.581489,2.662044]],[[39.581519,2.662088],[39.582541,2.663592]],[[39.581625,2.6635],[39.581534,2.663476]]],"blue":[[[39.579263,2.660724],[39.579633,2.659689]],[[39.579206,2.660884],[39.578694,2.662319]],[[39.580099,2.65838],[39.580298,2.657824]],[[39.580342,2.6577],[39.580604,2.656964]],[[39.580648,2.656839],[39.580868,2.656222]],[[39.580906,2.656118],[39.581163,2.655398]],[[39.581252,2.65515],[39.581547,2.654321]],[[39.581592,2.654194],[39.581797,2.653619]],[[39.581841,2.653495],[39.582068,2.652859]],[[39.581395,2.655251],[39.582135,2.655713]],[[39.582218,2.655759],[39.582756,2.656099]],[[39.58286,2.656163],[39.583348,2.656465]],[[39.580012,2.654647],[39.580621,2.655025]],[[39.580729,2.655094],[39.581154,2.655363]],[[39.579597,2.655239],[39.579659,2.654723]],[[39.57949,2.656124],[39.579578,2.655393]],[[39.579472,2.656278],[39.579319,2.657584]],[[39.581565,2.652772],[39.580593,2.653566]],[[39.580473,2.653662],[39.579999,2.654048]],[[39.581554,2.652662],[39.580579,2.652511]]],"sector":[[39.584869,2.653208],[39.583074,2.653041],[39.582275,2.652829],[39.582015,2.653611],[39.581352,2.655476],[39.581221,2.655859],[39.579851,2.659711],[39.578697,2.662862],[39.579199,2.66361],[39.580189,2.662393],[39.581028,2.661421],[39.581596,2.6622]]};
+const K={car:'ora23.car',hist:'ora23.hist'};
 const ld=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}};
 const sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),2200)};
+const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),2600)};
+try{localStorage.removeItem('ora23.poly')}catch(e){}
 
-const map=L.map('map',{zoomControl:false}).setView([39.5806,2.6608],16);
-L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
+const map=L.map('map',{zoomControl:false});
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:20,maxNativeZoom:19,attribution:'© OpenStreetMap · Plano ORA: SMAP Palma'}).addTo(map);
+const sector=L.polygon(ORA.sector,{color:'#111',weight:4,fillColor:'#0a4fa3',fillOpacity:.07}).addTo(map);
+ORA.red.forEach(s=>L.polyline(s,{color:'#e01b1b',weight:6,opacity:.9}).addTo(map));
+ORA.blue.forEach(s=>L.polyline(s,{color:'#1f3fe0',weight:6,opacity:.9}).addTo(map));
+map.fitBounds(sector.getBounds(),{padding:[10,10]});
 
-/* ---------- Sector ---------- */
-let poly=ld(K.poly,[]);
-const shape=L.polygon([], {color:'#0a4fa3',weight:3,fillColor:'#0a4fa3',fillOpacity:.15}).addTo(map);
-let editing=false,vx=[];
-const vIcon=L.divIcon({className:'',html:'<div class="vx"></div>',iconSize:[18,18]});
-function drawPoly(){
-  shape.setLatLngs(poly);
-  vx.forEach(m=>map.removeLayer(m));vx=[];
-  if(editing)poly.forEach((p,i)=>{
-    const m=L.marker(p,{icon:vIcon,draggable:true}).addTo(map);
-    m.on('drag',e=>{const l=e.target.getLatLng();poly[i]=[l.lat,l.lng];shape.setLatLngs(poly)});
-    m.on('dragend',()=>{sv(K.poly,poly);eval_()});
-    m.on('click',()=>{poly.splice(i,1);sv(K.poly,poly);drawPoly();eval_()});
-    vx.push(m);
-  });
-  $('txt').value=JSON.stringify(poly.map(p=>[+p[0].toFixed(6),+p[1].toFixed(6)]));
-}
-function setEdit(on){editing=on;$('edit').classList.toggle('on',on);drawPoly();if(on)toast('Toca el mapa para añadir esquinas')}
-$('bEdit').onclick=()=>setEdit(true);
-$('bDone').onclick=()=>{setEdit(false);if(poly.length>2)map.fitBounds(shape.getBounds(),{padding:[20,20]})};
-$('bUndo').onclick=()=>{poly.pop();sv(K.poly,poly);drawPoly();eval_()};
-let clrArm=0;
-$('bClr').onclick=()=>{if(Date.now()-clrArm>3000){clrArm=Date.now();toast('Toca otra vez para borrar el sector');return}poly=[];sv(K.poly,poly);drawPoly();eval_()};
-$('bCopy').onclick=()=>{navigator.clipboard?.writeText($('txt').value).then(()=>toast('Copiado'),()=>{$('txt').select();toast('Selecciona y copia')})};
-$('bLoad').onclick=()=>{try{const a=JSON.parse($('txt').value);if(!Array.isArray(a)||a.some(p=>!Array.isArray(p)||p.length<2||isNaN(p[0])||isNaN(p[1])))throw 0;poly=a.map(p=>[+p[0],+p[1]]);sv(K.poly,poly);drawPoly();eval_();if(poly.length>2)map.fitBounds(shape.getBounds());toast('Sector cargado')}catch(e){toast('Texto no válido')}};
-
-/* ---------- Geometría ---------- */
+/* geometría */
 const R=6371000;
-function xy(p,o){return[(p[1]-o[1])*Math.PI/180*R*Math.cos(o[0]*Math.PI/180),(p[0]-o[0])*Math.PI/180*R]}
-function inside(pt,pg){let c=false;for(let i=0,j=pg.length-1;i<pg.length;j=i++){const[a,b]=[pg[i],pg[j]];if((a[0]>pt[0])!==(b[0]>pt[0])&&pt[1]<(b[1]-a[1])*(pt[0]-a[0])/(b[0]-a[0])+a[1])c=!c}return c}
-function edgeDist(pt,pg){let d=1e9;for(let i=0,j=pg.length-1;i<pg.length;j=i++){const A=xy(pg[j],pt),B=xy(pg[i],pt);const vx_=B[0]-A[0],vy=B[1]-A[1];let t=-(A[0]*vx_+A[1]*vy)/((vx_*vx_+vy*vy)||1);t=Math.max(0,Math.min(1,t));d=Math.min(d,Math.hypot(A[0]+t*vx_,A[1]+t*vy))}return d}
+const xy=(p,o)=>[(p[1]-o[1])*Math.PI/180*R*Math.cos(o[0]*Math.PI/180),(p[0]-o[0])*Math.PI/180*R];
+function segD(pt,a,b){const A=xy(a,pt),B=xy(b,pt),vx=B[0]-A[0],vy=B[1]-A[1];let t=-(A[0]*vx+A[1]*vy)/((vx*vx+vy*vy)||1);t=Math.max(0,Math.min(1,t));return Math.hypot(A[0]+t*vx,A[1]+t*vy)}
+function inside(pt,pg){let c=false;for(let i=0,j=pg.length-1;i<pg.length;j=i++){const a=pg[i],b=pg[j];if((a[0]>pt[0])!==(b[0]>pt[0])&&pt[1]<(b[1]-a[1])*(pt[0]-a[0])/(b[0]-a[0])+a[1])c=!c}return c}
+function edgeD(pt){let d=1e9;const pg=ORA.sector;for(let i=0,j=pg.length-1;i<pg.length;j=i++)d=Math.min(d,segD(pt,pg[j],pg[i]));return d}
+function lineD(pt){let best={d:1e9,c:''};for(const c of ['red','blue'])for(const s of ORA[c]){const d=segD(pt,s[0],s[1]);if(d<best.d)best={d,c}}return best}
+const LINE_WARN=12;
 function check(pt,acc){
-  if(poly.length<3)return{c:'',t:'Dibuja el sector para comprobar la zona'};
-  const inn=inside(pt,poly),d=edgeDist(pt,poly);
-  if(d<=Math.max(acc||0,10))return{c:'edge',t:`Cerca del límite (${Math.round(d)} m): mira las señales`,inn};
-  return inn?{c:'in',t:`Dentro del sector 2/3 · a ${Math.round(d)} m del borde`,inn}:{c:'out',t:`Fuera del sector · a ${Math.round(d)} m`,inn};
+  const inn=inside(pt,ORA.sector),de=edgeD(pt),ln=lineD(pt),tol=Math.max(acc||0,10);
+  const col=ln.c==='red'?'roja':'azul';
+  if(ln.d<=LINE_WARN)return{c:'line',t:`⚠️ Junto a línea ${col} (${Math.round(ln.d)} m): no aparques en ese lado`,inn};
+  if(de<=tol)return{c:inn?'edge':'near',t:inn?`Calle límite (línea negra): puedes aparcar`:`En el límite del sector (${Math.round(de)} m): mira las señales`,inn};
+  if(inn)return{c:'in',t:`✅ Dentro del sector 2/3`+(ln.d<40?` · línea ${col} a ${Math.round(ln.d)} m`:''),inn};
+  return{c:'out',t:`❌ Fuera del sector 2/3 (a ${Math.round(de)} m)`,inn};
 }
 
-/* ---------- GPS ---------- */
+/* GPS */
 let me=null,meM=null,meC=null,first=true;
 const meIcon=L.divIcon({className:'',html:'<div class="me"></div>',iconSize:[24,24]});
-function eval_(){
-  const st=$('st');
-  if(!me){return}
-  const r=check([me.lat,me.lng],me.acc);
-  st.className=r.c;st.firstChild.textContent=r.t;
-  $('acc').textContent='GPS ±'+Math.round(me.acc)+' m';
-}
+function evalMe(){if(!me)return;const r=check([me.lat,me.lng],me.acc);$('st').className=r.c;$('st').firstChild.textContent=r.t;$('acc').textContent='GPS ±'+Math.round(me.acc)+' m'}
 if('geolocation' in navigator){
   navigator.geolocation.watchPosition(p=>{
     me={lat:p.coords.latitude,lng:p.coords.longitude,acc:p.coords.accuracy};
     const ll=[me.lat,me.lng];
     if(!meM){meM=L.marker(ll,{icon:meIcon,zIndexOffset:1000}).addTo(map);meC=L.circle(ll,{radius:me.acc,weight:1,color:'#1a73e8',fillOpacity:.1}).addTo(map)}
     else{meM.setLatLng(ll);meC.setLatLng(ll).setRadius(me.acc)}
-    if(first){first=false;map.setView(ll,17)}
-    eval_();
+    if(first){first=false;if(sector.getBounds().pad(.5).contains(ll))map.setView(ll,18)}
+    evalMe();
   },e=>{$('st').className='out';$('st').firstChild.textContent=e.code===1?'Permiso de ubicación denegado':'No se pudo obtener el GPS'},{enableHighAccuracy:true,maximumAge:5000,timeout:20000});
 }else $('st').firstChild.textContent='Este navegador no tiene GPS';
 $('bMe').onclick=()=>me?map.setView([me.lat,me.lng],18):toast('Aún sin posición GPS');
+$('bFit').onclick=()=>map.fitBounds(sector.getBounds(),{padding:[10,10]});
 
-/* ---------- Coche ---------- */
+/* coche */
 let car=ld(K.car,null),carM=null,placing=false;
 const carIcon=L.divIcon({className:'',html:'<div class="cari">🚗</div>',iconSize:[30,30],iconAnchor:[15,15]});
 const ago=t=>{const m=Math.round((Date.now()-t)/60000);return m<1?'ahora mismo':m<60?`hace ${m} min`:m<1440?`hace ${Math.floor(m/60)} h ${m%60} min`:`hace ${Math.floor(m/1440)} d`};
+const zoneTxt={in:'✅ dentro del sector',edge:'✅ calle límite',near:'⚠️ en el límite',out:'❌ fuera del sector',line:'⚠️ junto a línea roja/azul'};
 function saveCar(lat,lng,acc){
   const r=check([lat,lng],acc);
   car={lat,lng,acc:acc||0,t:Date.now(),note:'',zone:r.c};
-  sv(K.car,car);
-  const h=ld(K.hist,[]);h.unshift(car);sv(K.hist,h.slice(0,15));
-  drawCar();toast(r.c==='out'?'Guardado · ¡ojo, fuera del sector!':'Aparcamiento guardado');
+  sv(K.car,car);const h=ld(K.hist,[]);h.unshift(car);sv(K.hist,h.slice(0,15));
+  drawCar();toast(r.c==='line'?'Guardado · ¡ojo! junto a línea de no aparcar':r.c==='out'?'Guardado · ¡ojo, fuera del sector!':'Aparcamiento guardado');
 }
 function drawCar(){
   if(carM){map.removeLayer(carM);carM=null}
   const box=$('carBox');
   if(!car){box.innerHTML='';renderHist();return}
   carM=L.marker([car.lat,car.lng],{icon:carIcon}).addTo(map);
-  const z={in:'✅ dentro del sector',edge:'⚠️ junto al límite',out:'❌ fuera del sector'}[car.zone]||'';
+  const z=zoneTxt[car.zone]||'';
   const nav=`https://www.google.com/maps/dir/?api=1&destination=${car.lat},${car.lng}&travelmode=walking`;
   box.innerHTML=`<div class="car"><h3>Tu coche · ${esc(ago(car.t))}</h3>
-  <p>${esc(new Date(car.t).toLocaleString('es-ES',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))} ${z?'· '+z:''}${car.acc?' · ±'+Math.round(car.acc)+' m':''}</p>
-  <input type="text" id="note" placeholder="Nota (calle, número, planta…)" value="${esc(car.note)}">
+  <p>${esc(new Date(car.t).toLocaleString('es-ES',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))}${z?' · '+z:''}${car.acc?' · ±'+Math.round(car.acc)+' m':''}</p>
+  <input type="text" id="note" placeholder="Nota (calle, número, acera…)" value="${esc(car.note)}">
   <div class="row"><button id="bGo">Ver en el mapa</button><a class="btn" href="${nav}" target="_blank" rel="noopener">Cómo llegar</a><button class="dan" id="bDel">Ya lo recogí</button></div></div>`;
   $('note').oninput=e=>{car.note=e.target.value;sv(K.car,car);const h=ld(K.hist,[]);if(h[0]&&h[0].t===car.t){h[0].note=car.note;sv(K.hist,h)}};
-  $('bGo').onclick=()=>map.setView([car.lat,car.lng],18);
+  $('bGo').onclick=()=>map.setView([car.lat,car.lng],19);
   $('bDel').onclick=()=>{car=null;sv(K.car,null);drawCar()};
   renderHist();
 }
@@ -183,23 +154,17 @@ function renderHist(){
   const h=ld(K.hist,[]);
   $('hist').innerHTML=h.length?h.map((c,i)=>`<div><a href="#" data-i="${i}">${esc(new Date(c.t).toLocaleString('es-ES',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))}</a> ${c.note?'· '+esc(c.note):''}</div>`).join(''):'<p>Aún no hay aparcamientos guardados.</p>';
 }
-$('hist').onclick=e=>{const a=e.target.closest('a[data-i]');if(!a)return;e.preventDefault();const c=ld(K.hist,[])[+a.dataset.i];if(c)map.setView([c.lat,c.lng],18)};
+$('hist').onclick=e=>{const a=e.target.closest('a[data-i]');if(!a)return;e.preventDefault();const c=ld(K.hist,[])[+a.dataset.i];if(c)map.setView([c.lat,c.lng],19)};
 $('bSave').onclick=()=>{
   if(!me){toast('Aún sin GPS: usa «Colocar coche a mano»');return}
-  if(me.acc>50)toast('GPS poco preciso (±'+Math.round(me.acc)+' m), guardado igualmente');
+  if(me.acc>50)toast('GPS poco preciso (±'+Math.round(me.acc)+' m)');
   saveCar(me.lat,me.lng,me.acc);
 };
-$('bPlace').onclick=()=>{placing=true;setEdit(false);toast('Toca en el mapa donde está el coche')};
-map.on('click',e=>{
-  if(placing){placing=false;saveCar(e.latlng.lat,e.latlng.lng,0);return}
-  if(editing){poly.push([e.latlng.lat,e.latlng.lng]);sv(K.poly,poly);drawPoly();eval_()}
-});
+$('bPlace').onclick=()=>{placing=true;toast('Toca en el mapa donde está el coche')};
+map.on('click',e=>{if(placing){placing=false;saveCar(e.latlng.lat,e.latlng.lng,0)}});
 setInterval(()=>{if(car){const h=document.querySelector('.car h3');if(h)h.textContent='Tu coche · '+ago(car.t)}},60000);
-
-drawPoly();drawCar();
-if(poly.length>2&&!car)map.fitBounds(shape.getBounds(),{padding:[20,20]});
-else if(car)map.setView([car.lat,car.lng],17);
-if(poly.length<3){$('st').firstChild.textContent='Primero dibuja el sector (Sector y ajustes)'}
+drawCar();
+if(car)map.setView([car.lat,car.lng],18);
 }
 </script>
 </body>
