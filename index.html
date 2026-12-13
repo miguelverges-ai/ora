@@ -76,6 +76,14 @@ button:disabled{opacity:.45}
 #pickL b{color:#fff;border-radius:8px;padding:4px 8px;font-size:13px}
 #pickL small{width:100%;font-weight:400;color:var(--mut);font-size:13px;margin-left:58px;margin-top:-6px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media (orientation:landscape) and (max-height:600px){
+header{padding:calc(env(safe-area-inset-top) + 3px) calc(env(safe-area-inset-right) + 12px) 3px calc(env(safe-area-inset-left) + 12px)}
+header b{font-size:15px}header .p{font-size:13px}
+#st{padding:5px 12px;font-size:13px}
+#bMenu{min-height:36px}
+body.open #panel{position:fixed;right:0;top:0;bottom:calc(37px + env(safe-area-inset-bottom));width:min(400px,55vw);max-height:none;z-index:1500;box-shadow:-4px 0 16px #0005;padding:calc(env(safe-area-inset-top) + 10px) calc(env(safe-area-inset-right) + 14px) 10px 14px}
+#pick .sheet{max-height:100vh;overflow:auto}
+}
 </style>
 </head>
 <body>
@@ -310,6 +318,7 @@ map.on('click',e=>{if(placing){const c=placing;placing=null;saveCar(c,e.latlng.l
 }
 setInterval(()=>document.querySelectorAll('.ago').forEach(x=>x.textContent=ago(+x.dataset.t)),60000);
 drawCars();
+addEventListener('resize',()=>setTimeout(()=>map.invalidateSize(),150));
 function setMenu(o){document.body.classList.toggle('open',o);$('bMenu').setAttribute('aria-expanded',o);sv('ora23.menu',o);setTimeout(()=>map.invalidateSize(),50)}
 $('bMenu').onclick=()=>setMenu(!document.body.classList.contains('open'));
 setMenu(ld('ora23.menu',false));
