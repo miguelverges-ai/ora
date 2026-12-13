@@ -46,7 +46,16 @@ summary{cursor:pointer;font-weight:600;color:var(--ink);min-height:36px;display:
 #hist div{padding:6px 0;border-bottom:1px solid var(--line)}
 #toast{position:fixed;left:50%;bottom:30%;transform:translateX(-50%);background:#14181f;color:#fff;padding:10px 16px;border-radius:12px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s;z-index:2000;max-width:90vw;text-align:center}
 #toast.on{opacity:1}
-.me{width:18px;height:18px;border-radius:50%;background:#1a73e8;border:3px solid #fff;box-shadow:0 0 0 2px #1a73e8}
+.me{width:18px;height:18px;border-radius:50%;background:#1a73e8;border:3px solid #fff;box-shadow:0 0 0 2px #1a73e8;position:relative;margin:3px}
+.me i{position:absolute;left:50%;top:-15px;width:0;height:0;margin-left:-7px;border:7px solid transparent;border-bottom:12px solid #1a73e8;border-top:0;display:none}
+.me.dir i{display:block}
+.mew{transform-origin:12px 12px}
+#mapw{flex:1;min-height:0;position:relative;display:flex}
+#bNav{position:absolute;right:10px;top:10px;z-index:1000;width:48px;height:48px;min-height:48px;padding:0;border-radius:50%;flex:none;box-shadow:0 2px 8px #0004;background:#fff;color:#14181f;border:0}
+#bNav svg{width:30px;height:30px;transition:transform .3s}
+#bNav.on{background:#1a73e8;color:#fff}
+#navTag{position:absolute;right:64px;top:20px;z-index:1000;background:#1a73e8;color:#fff;font:600 13px Inter,system-ui;padding:4px 10px;border-radius:12px;display:none}
+#navTag.on{display:block}
 .cari{font-size:26px;line-height:28px;text-align:center;filter:drop-shadow(0 1px 2px #0008)}
 .cari span{display:block;font:800 10px/14px Inter,system-ui;color:#fff;border-radius:6px;padding:0 4px;margin:0 auto -2px;width:max-content}
 button:disabled{opacity:.45}
@@ -63,7 +72,9 @@ button:disabled{opacity:.45}
 </head>
 <body>
 <header><span class="p">ORA</span><b>Sector 2/3</b><span>Jacint Verdaguer</span><button id="bInst" style="display:none;flex:0 0 auto;min-height:34px;padding:0 12px;background:#fff;color:#0a4fa3;border:0">Instalar</button></header>
-<div id="map"></div>
+<div id="mapw"><div id="map"></div>
+<button id="bNav" aria-label="Orientar mapa según mi trayectoria" title="Modo navegación"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l5 10h-10z" fill="#e01b1b"/><path d="M12 22l-5-10h10z" fill="currentColor" opacity=".55"/></svg></button>
+<span id="navTag">Siguiendo trayectoria</span></div>
 <div id="st">Buscando GPS…<small id="acc"></small></div>
 <div id="panel">
   <div class="row">
@@ -91,6 +102,7 @@ button:disabled{opacity:.45}
 <div id="toast"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/leaflet-rotate@0.2.8/dist/leaflet-rotate.js"></script>
 <script>
 {
 const ORA={"red":[[[39.580046,2.659703],[39.580461,2.660305]],[[39.580561,2.660456],[39.580977,2.661064]],[[39.581094,2.661236],[39.581392,2.661668]],[[39.58454,2.653216],[39.584282,2.653939]],[[39.58424,2.654072],[39.583973,2.6548]],[[39.583655,2.655688],[39.583382,2.65645]],[[39.583936,2.654905],[39.583702,2.655557]],[[39.582361,2.652645],[39.583058,2.65285]],[[39.58321,2.652886],[39.583829,2.652916]],[[39.583951,2.652916],[39.58451,2.652948]],[[39.584719,2.652954],[39.585013,2.652966]],[[39.583299,2.656686],[39.583031,2.657429]],[[39.582982,2.657565],[39.582793,2.658092]],[[39.582745,2.658223],[39.582483,2.658965]],[[39.582445,2.659069],[39.582051,2.660157]],[[39.581949,2.660442],[39.581545,2.661566]],[[39.5799,2.659721],[39.580936,2.661232]],[[39.581339,2.655435],[39.582065,2.655885]],[[39.582161,2.655945],[39.582709,2.656285]],[[39.582805,2.656345],[39.5833,2.656653]],[[39.583556,2.656591],[39.584035,2.656891]],[[39.584138,2.656955],[39.584638,2.657268]],[[39.584963,2.657469],[39.584765,2.657347]],[[39.584961,2.657687],[39.584768,2.657564]],[[39.58459,2.657454],[39.583485,2.656763]],[[39.584454,2.652537],[39.584521,2.652931]],[[39.584198,2.662539],[39.583607,2.66199]],[[39.583458,2.661847],[39.583203,2.661613]],[[39.583076,2.661498],[39.582305,2.660781]],[[39.584332,2.662337],[39.583916,2.66195]],[[39.583823,2.661864],[39.583303,2.661381]],[[39.583232,2.661306],[39.58284,2.660953]],[[39.583098,2.664044],[39.582675,2.663535]],[[39.582539,2.663347],[39.582183,2.662819]],[[39.582071,2.662667],[39.581816,2.662273]],[[39.581701,2.662123],[39.581618,2.661996]],[[39.584689,2.66257],[39.584908,2.662572]],[[39.584839,2.662308],[39.5845,2.662305]],[[39.581045,2.661394],[39.581489,2.662044]],[[39.581519,2.662088],[39.582541,2.663592]],[[39.581625,2.6635],[39.581534,2.663476]]],"blue":[[[39.579263,2.660724],[39.579633,2.659689]],[[39.579206,2.660884],[39.578694,2.662319]],[[39.580099,2.65838],[39.580298,2.657824]],[[39.580342,2.6577],[39.580604,2.656964]],[[39.580648,2.656839],[39.580868,2.656222]],[[39.580906,2.656118],[39.581163,2.655398]],[[39.581252,2.65515],[39.581547,2.654321]],[[39.581592,2.654194],[39.581797,2.653619]],[[39.581841,2.653495],[39.582068,2.652859]],[[39.581395,2.655251],[39.582135,2.655713]],[[39.582218,2.655759],[39.582756,2.656099]],[[39.58286,2.656163],[39.583348,2.656465]],[[39.580012,2.654647],[39.580621,2.655025]],[[39.580729,2.655094],[39.581154,2.655363]],[[39.579597,2.655239],[39.579659,2.654723]],[[39.57949,2.656124],[39.579578,2.655393]],[[39.579472,2.656278],[39.579319,2.657584]],[[39.581565,2.652772],[39.580593,2.653566]],[[39.580473,2.653662],[39.579999,2.654048]],[[39.581554,2.652662],[39.580579,2.652511]]],"sector":[[39.584869,2.653208],[39.583074,2.653041],[39.582275,2.652829],[39.582015,2.653611],[39.581352,2.655476],[39.581221,2.655859],[39.579851,2.659711],[39.578697,2.662862],[39.579199,2.66361],[39.580189,2.662393],[39.581028,2.661421],[39.581596,2.6622]]};
@@ -102,7 +114,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),2600)};
 try{localStorage.removeItem('ora23.poly')}catch(e){}
 
-const map=L.map('map',{zoomControl:false});
+const map=L.map('map',{zoomControl:false,rotate:true,rotateControl:false,touchRotate:false,shiftKeyRotate:false,bearing:0});
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:20,maxNativeZoom:19,attribution:'© OpenStreetMap · Plano ORA: SMAP Palma'}).addTo(map);
 const sector=L.polygon(ORA.sector,{color:'#111',weight:4,fillColor:'#0a4fa3',fillOpacity:.07}).addTo(map);
 ORA.red.forEach(s=>L.polyline(s,{color:'#e01b1b',weight:6,opacity:.9}).addTo(map));
@@ -128,20 +140,75 @@ function check(pt,acc){
 
 /* GPS */
 let me=null,meM=null,meC=null,first=true;
-const meIcon=L.divIcon({className:'',html:'<div class="me"></div>',iconSize:[24,24]});
+const meIcon=L.divIcon({className:'mew',html:'<div class="me"><i></i></div>',iconSize:[24,24],iconAnchor:[12,12]});
 function evalMe(){if(!me)return;const r=check([me.lat,me.lng],me.acc);$('st').className=r.c;$('st').firstChild.textContent=r.t;$('acc').textContent='GPS ±'+Math.round(me.acc)+' m'}
+
+/* orientación tipo Maps */
+let nav=false,heading=null,prev=null,compass=null,speed=0,progMove=false;
+const norm=a=>((a%360)+360)%360;
+const smooth=(a,b,k)=>a==null?b:norm(a+(((b-a+540)%360)-180)*k);
+function bearingTo(a,b){const f1=a[0]*Math.PI/180,f2=b[0]*Math.PI/180,dl=(b[1]-a[1])*Math.PI/180;
+  return norm(Math.atan2(Math.sin(dl)*Math.cos(f2),Math.cos(f1)*Math.sin(f2)-Math.sin(f1)*Math.cos(f2)*Math.cos(dl))*180/Math.PI)}
+function mapBearing(){return map.getBearing?map.getBearing():0}
+function drawDir(){
+  const el=meM&&meM.getElement();const h=heading!=null?heading:compass;
+  if(el){const d=el.querySelector('.me');d.classList.toggle('dir',h!=null);if(h!=null)d.style.transform=`rotate(${norm(h+mapBearing())}deg)`}
+  const ic=document.querySelector('#bNav svg');if(ic)ic.style.transform=`rotate(${mapBearing()}deg)`;
+}
+function follow(){
+  if(!nav||!me)return;
+  const h=(speed>1.5&&heading!=null)?heading:(compass!=null?compass:heading);
+  progMove=true;
+  if(h!=null&&map.setBearing)map.setBearing(-h);
+  map.setView([me.lat,me.lng],Math.max(map.getZoom(),17),{animate:true});
+  setTimeout(()=>progMove=false,400);
+  drawDir();
+}
+function setNav(on){
+  nav=on;$('bNav').classList.toggle('on',on);$('navTag').classList.toggle('on',on);
+  if(on){
+    if(!me){toast('Esperando GPS…')}
+    startCompass();follow();
+  }else{map.setBearing&&map.setBearing(0);drawDir()}
+}
+$('bNav').onclick=()=>setNav(!nav);
+map.on('dragstart',()=>{if(nav&&!progMove){setNav(false);toast('Navegación pausada · toca la brújula para volver')}});
+map.on('rotate',drawDir);
+let compassOn=false;
+function onOri(e){
+  let h=null;
+  if(e.webkitCompassHeading!=null)h=e.webkitCompassHeading;
+  else if(e.absolute&&e.alpha!=null)h=360-e.alpha;
+  if(h==null)return;
+  const so=(screen.orientation&&screen.orientation.angle)||0;
+  compass=smooth(compass,norm(h+so),.25);
+  if(nav&&!(speed>1.5&&heading!=null)){if(map.setBearing)map.setBearing(-compass)}
+  drawDir();
+}
+function startCompass(){
+  if(compassOn||!window.DeviceOrientationEvent)return;
+  const go=()=>{compassOn=true;window.addEventListener('deviceorientationabsolute',onOri,true);window.addEventListener('deviceorientation',onOri,true)};
+  if(typeof DeviceOrientationEvent.requestPermission==='function')DeviceOrientationEvent.requestPermission().then(r=>{if(r==='granted')go()}).catch(()=>{});
+  else go();
+}
+
 if('geolocation' in navigator){
   navigator.geolocation.watchPosition(p=>{
     me={lat:p.coords.latitude,lng:p.coords.longitude,acc:p.coords.accuracy};
     const ll=[me.lat,me.lng];
+    speed=p.coords.speed||0;
+    if(p.coords.heading!=null&&!isNaN(p.coords.heading)&&speed>1)heading=smooth(heading,p.coords.heading,.5);
+    else if(prev){const d=segD(ll,prev,prev);if(d>Math.max(8,me.acc*.6)){const b=bearingTo(prev,ll);heading=smooth(heading,b,.6);if(!p.coords.speed)speed=2;prev=ll}}
+    if(!prev)prev=ll;
     if(!meM){meM=L.marker(ll,{icon:meIcon,zIndexOffset:1000}).addTo(map);meC=L.circle(ll,{radius:me.acc,weight:1,color:'#1a73e8',fillOpacity:.1}).addTo(map)}
     else{meM.setLatLng(ll);meC.setLatLng(ll).setRadius(me.acc)}
     if(first){first=false;if(sector.getBounds().pad(.5).contains(ll))map.setView(ll,18)}
     evalMe();
-  },e=>{$('st').className='out';$('st').firstChild.textContent=e.code===1?'Permiso de ubicación denegado':'No se pudo obtener el GPS'},{enableHighAccuracy:true,maximumAge:5000,timeout:20000});
+    if(nav)follow();else drawDir();
+  },e=>{$('st').className='out';$('st').firstChild.textContent=e.code===1?'Permiso de ubicación denegado':'No se pudo obtener el GPS'},{enableHighAccuracy:true,maximumAge:2000,timeout:20000});
 }else $('st').firstChild.textContent='Este navegador no tiene GPS';
 $('bMe').onclick=()=>me?map.setView([me.lat,me.lng],18):toast('Aún sin posición GPS');
-$('bFit').onclick=()=>map.fitBounds(sector.getBounds(),{padding:[10,10]});
+$('bFit').onclick=()=>{if(nav)setNav(false);map.setBearing&&map.setBearing(0);map.fitBounds(sector.getBounds(),{padding:[10,10]})};
 
 /* coches */
 const CARS=[{id:'jazz',name:'Honda Jazz',tag:'JAZZ',col:'#e01b1b'},{id:'asx',name:'Mitsubishi ASX',tag:'ASX',col:'#14894a'}];
