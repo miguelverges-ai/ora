@@ -59,6 +59,7 @@ summary{cursor:pointer;font-weight:600;color:var(--ink);min-height:36px;display:
 .me.dir i{display:block}
 .mew{transform-origin:12px 12px}
 #mapw{flex:1;min-height:0;position:relative;display:flex}
+#bBase{position:absolute;right:10px;top:68px;z-index:1000;flex:none;min-height:36px;padding:0 12px;border-radius:18px;border:0;background:#fff;color:#14181f;font-size:13px;box-shadow:0 2px 8px #0004}
 #bNav{position:absolute;right:10px;top:10px;z-index:1000;width:48px;height:48px;min-height:48px;padding:0;border-radius:50%;flex:none;box-shadow:0 2px 8px #0004;background:#fff;color:#14181f;border:0}
 #bNav svg{width:30px;height:30px;transition:transform .3s}
 #bNav.on{background:#1a73e8;color:#fff}
@@ -92,7 +93,8 @@ body.open #panel{position:fixed;right:0;top:0;bottom:calc(37px + env(safe-area-i
 <header><span class="p">ORA</span><b>Sector 2/3</b><span>Jacint Verdaguer</span><button id="bInst" style="display:none;flex:0 0 auto;min-height:34px;padding:0 12px;background:#fff;color:#0a4fa3;border:0">Instalar</button></header>
 <div id="mapw"><div id="map"></div>
 <button id="bNav" aria-label="Orientar mapa según mi trayectoria" title="Modo navegación"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l5 10h-10z" fill="#e01b1b"/><path d="M12 22l-5-10h10z" fill="currentColor" opacity=".55"/></svg></button>
-<span id="navTag">Siguiendo trayectoria</span></div>
+<span id="navTag">Siguiendo trayectoria</span>
+<button id="bBase" aria-label="Cambiar tipo de mapa" title="Tipo de mapa">Estilo Maps</button></div>
 <div id="st">Buscando GPS…<small id="acc"></small></div>
 <button id="bMenu" aria-expanded="false" aria-controls="panel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Menú<span id="menuInfo"></span></button>
 <div id="panel">
@@ -136,7 +138,17 @@ const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('on');clearTi
 try{localStorage.removeItem('ora23.poly')}catch(e){}
 
 const map=L.map('map',{zoomControl:false,rotate:true,rotateControl:false,touchRotate:false,shiftKeyRotate:false,bearing:0});
-L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:20,maxNativeZoom:19,attribution:'© OpenStreetMap · Plano ORA: SMAP Palma'}).addTo(map);
+const ATT=' · Plano ORA: SMAP Palma';
+const BASES={
+  maps:{name:'Estilo Maps',layers:[L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{subdomains:'abcd',maxZoom:20,attribution:'© OpenStreetMap © CARTO'+ATT})]},
+  sat:{name:'Satélite',layers:[L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:20,maxNativeZoom:19,attribution:'Imágenes © Esri'+ATT}),
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager_only_labels/{z}/{x}/{y}{r}.png',{subdomains:'abcd',maxZoom:20,attribution:'© CARTO'})]},
+  osm:{name:'Clásico',layers:[L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:20,maxNativeZoom:19,attribution:'© OpenStreetMap'+ATT})]}
+};
+let base=null;
+function setBase(k){if(!BASES[k])k='maps';if(base)BASES[base].layers.forEach(l=>map.removeLayer(l));base=k;BASES[k].layers.forEach(l=>{l.addTo(map);l.bringToBack()});sv('ora23.base',k);
+  const b=document.getElementById('bBase');if(b)b.textContent=BASES[k].name}
+setBase(ld('ora23.base','maps'));
 const sector=L.polygon(ORA.sector,{color:'#111',weight:4,fillColor:'#0a4fa3',fillOpacity:.07}).addTo(map);
 ORA.red.forEach(s=>L.polyline(s,{color:'#e01b1b',weight:6,opacity:.9}).addTo(map));
 ORA.blue.forEach(s=>L.polyline(s,{color:'#1f3fe0',weight:6,opacity:.9}).addTo(map));
@@ -192,6 +204,7 @@ function setNav(on){
     startCompass();follow();
   }else{map.setBearing&&map.setBearing(0);drawDir()}
 }
+$('bBase').onclick=()=>{const k=Object.keys(BASES);setBase(k[(k.indexOf(base)+1)%k.length]);toast('Mapa: '+BASES[base].name)};
 $('bNav').onclick=()=>setNav(!nav);
 map.on('dragstart',()=>{if(nav&&!progMove){setNav(false);toast('Navegación pausada · toca la brújula para volver')}});
 map.on('rotate',drawDir);
