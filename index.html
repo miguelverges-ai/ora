@@ -35,6 +35,8 @@ body.open #panel{display:block}
 body.open #bMenu{padding-bottom:0}
 #bMenu svg{width:18px;height:18px;transition:transform .2s}
 body.open #bMenu svg{transform:rotate(180deg)}
+.chk{display:flex;align-items:center;gap:10px;min-height:44px;color:var(--ink);font-weight:600;margin-top:6px}
+.chk input{width:22px;height:22px;accent-color:var(--ora)}
 #menuInfo{font-weight:400;color:var(--mut);font-size:14px}
 .row{display:flex;flex-wrap:wrap;gap:8px}
 button,.btn{font:600 15px Inter,system-ui,sans-serif;min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;flex:1 1 auto}
@@ -110,6 +112,7 @@ body.open #panel{position:fixed;right:0;top:0;bottom:calc(37px + env(safe-area-i
     <p>Truco: mantén el dedo 1 segundo sobre el mapa para ubicar ahí un coche aparcado.</p>
     <p>Líneas tomadas del plano oficial del sector 2/3 (SMAP, Ajuntament de Palma) y colocadas sobre el mapa con un margen de unos 5 m. El GPS del móvil también falla 5–15 m, así que ante un aviso mira la acera y las señales. <a href="plano-sector-2-3.pdf">Ver plano oficial (PDF)</a></p>
     <div class="row"><button id="bPlace">Colocar coche a mano</button><button id="bFit">Ver todo el sector</button></div>
+    <label class="chk"><input type="checkbox" id="cWake"> Mantener la pantalla encendida</label>
   </details>
   <details>
     <summary>Historial de aparcamientos</summary>
@@ -319,6 +322,22 @@ map.on('click',e=>{if(placing){const c=placing;placing=null;saveCar(c,e.latlng.l
 setInterval(()=>document.querySelectorAll('.ago').forEach(x=>x.textContent=ago(+x.dataset.t)),60000);
 drawCars();
 addEventListener('resize',()=>setTimeout(()=>map.invalidateSize(),150));
+/* pantalla siempre encendida (Screen Wake Lock) */
+{
+  let lock=null,want=ld('ora23.wake',true);
+  const ok='wakeLock' in navigator;
+  $('cWake').checked=want;
+  if(!ok){$('cWake').disabled=true;$('cWake').parentNode.append(' (no disponible en este navegador)')}
+  async function get(){
+    if(!ok||!want||lock||document.visibilityState!=='visible')return;
+    try{lock=await navigator.wakeLock.request('screen');lock.addEventListener('release',()=>{lock=null})}catch(e){}
+  }
+  function drop(){if(lock){lock.release().catch(()=>{});lock=null}}
+  $('cWake').onchange=e=>{want=e.target.checked;sv('ora23.wake',want);want?get():drop();toast(want?'La pantalla se mantendrá encendida':'La pantalla se apagará con normalidad')};
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')get()});
+  ['pointerdown','touchend','click'].forEach(t=>document.addEventListener(t,get,{passive:true}));
+  get();
+}
 function setMenu(o){document.body.classList.toggle('open',o);$('bMenu').setAttribute('aria-expanded',o);sv('ora23.menu',o);setTimeout(()=>map.invalidateSize(),50)}
 $('bMenu').onclick=()=>setMenu(!document.body.classList.contains('open'));
 setMenu(ld('ora23.menu',false));
