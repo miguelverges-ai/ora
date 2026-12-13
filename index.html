@@ -21,15 +21,21 @@
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
 body{font:16px/1.45 Inter,system-ui,sans-serif;color:var(--ink);background:var(--bg);display:flex;flex-direction:column;overflow:hidden}
-header{background:var(--ora);color:#fff;padding:calc(env(safe-area-inset-top) + 10px) 14px 10px;display:flex;align-items:center;gap:10px}
-header b{font-size:20px;font-weight:800}
+header{background:var(--ora);color:#fff;padding:calc(env(safe-area-inset-top) + 6px) 12px 6px;display:flex;align-items:center;gap:8px}
+header b{font-size:17px;font-weight:800}
 header .p{background:#fff;color:var(--ora);font-weight:800;border-radius:8px;padding:2px 8px;font-size:15px}
 header span{margin-left:auto;font-size:13px;opacity:.9}
 #map{flex:1;min-height:0}
-#st{padding:10px 14px;font-weight:600;color:#fff;background:var(--mut);display:flex;gap:8px;align-items:center}
+#st{padding:7px 12px;font-size:14px;font-weight:600;color:#fff;background:var(--mut);display:flex;gap:8px;align-items:center}
 #st.in{background:var(--ok)}#st.edge{background:var(--ok)}#st.near{background:var(--warn)}#st.out,#st.line{background:var(--bad)}
 #st small{font-weight:400;opacity:.9;margin-left:auto;text-align:right;white-space:nowrap}
-#panel{background:var(--bg);border-top:1px solid var(--line);padding:10px 14px calc(env(safe-area-inset-bottom) + 10px);max-height:45vh;overflow:auto}
+#panel{display:none;background:var(--bg);padding:4px 14px calc(env(safe-area-inset-bottom) + 10px);max-height:50vh;overflow:auto}
+body.open #panel{display:block}
+#bMenu{width:100%;flex:none;border-radius:0;border:0;border-top:1px solid var(--line);min-height:44px;gap:8px;font-size:15px;padding-bottom:env(safe-area-inset-bottom)}
+body.open #bMenu{padding-bottom:0}
+#bMenu svg{width:18px;height:18px;transition:transform .2s}
+body.open #bMenu svg{transform:rotate(180deg)}
+#menuInfo{font-weight:400;color:var(--mut);font-size:14px}
 .row{display:flex;flex-wrap:wrap;gap:8px}
 button,.btn{font:600 15px Inter,system-ui,sans-serif;min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;flex:1 1 auto}
 button.pri{background:var(--ora);color:#fff;border-color:var(--ora)}
@@ -78,6 +84,7 @@ button:disabled{opacity:.45}
 <button id="bNav" aria-label="Orientar mapa según mi trayectoria" title="Modo navegación"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l5 10h-10z" fill="#e01b1b"/><path d="M12 22l-5-10h10z" fill="currentColor" opacity=".55"/></svg></button>
 <span id="navTag">Siguiendo trayectoria</span></div>
 <div id="st">Buscando GPS…<small id="acc"></small></div>
+<button id="bMenu" aria-expanded="false" aria-controls="panel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Menú<span id="menuInfo"></span></button>
 <div id="panel">
   <div class="row">
     <button class="pri" id="bSave">Aparcar</button>
@@ -256,6 +263,7 @@ function drawCars(){
     <div class="row"><button data-go="${c.id}">Ver en el mapa</button><a class="btn" href="${nav}" target="_blank" rel="noopener">Cómo llegar</a></div></div>`}).join('');
   parked.forEach(c=>{const r=cars[c.id];markers[c.id]=L.marker([r.lat,r.lng],{icon:icon(c),zIndexOffset:500}).addTo(map).bindTooltip(c.name)});
   $('bPick').disabled=!parked.length;
+  $('menuInfo').textContent=parked.length?'· '+parked.map(c=>c.tag==='JAZZ'?'Jazz':'ASX').join(' y ')+' aparcado'+(parked.length>1?'s':''):'';
   renderHist();
 }
 $('carBox').oninput=e=>{const id=e.target.dataset.note;if(!id||!cars[id])return;cars[id].note=e.target.value;sv(K.cars,cars);
@@ -302,6 +310,9 @@ map.on('click',e=>{if(placing){const c=placing;placing=null;saveCar(c,e.latlng.l
 }
 setInterval(()=>document.querySelectorAll('.ago').forEach(x=>x.textContent=ago(+x.dataset.t)),60000);
 drawCars();
+function setMenu(o){document.body.classList.toggle('open',o);$('bMenu').setAttribute('aria-expanded',o);sv('ora23.menu',o);setTimeout(()=>map.invalidateSize(),50)}
+$('bMenu').onclick=()=>setMenu(!document.body.classList.contains('open'));
+setMenu(ld('ora23.menu',false));
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 let instEv=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;$('bInst').style.display='inline-flex'});
