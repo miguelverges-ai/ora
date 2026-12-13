@@ -5,6 +5,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a4fa3">
 <title>Mi ORA 2/3</title>
+<meta name="description" content="Sector ORA 2/3 de Palma: zona, líneas de no aparcar y dónde dejé el coche.">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ORA 2/3">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -44,7 +52,7 @@ summary{cursor:pointer;font-weight:600;color:var(--ink);min-height:36px;display:
 </style>
 </head>
 <body>
-<header><span class="p">ORA</span><b>Sector 2/3</b><span>Jacint Verdaguer</span></header>
+<header><span class="p">ORA</span><b>Sector 2/3</b><span>Jacint Verdaguer</span><button id="bInst" style="display:none;flex:0 0 auto;min-height:34px;padding:0 12px;background:#fff;color:#0a4fa3;border:0">Instalar</button></header>
 <div id="map"></div>
 <div id="st">Buscando GPS…<small id="acc"></small></div>
 <div id="panel">
@@ -164,6 +172,11 @@ $('bPlace').onclick=()=>{placing=true;toast('Toca en el mapa donde está el coch
 map.on('click',e=>{if(placing){placing=false;saveCar(e.latlng.lat,e.latlng.lng,0)}});
 setInterval(()=>{if(car){const h=document.querySelector('.car h3');if(h)h.textContent='Tu coche · '+ago(car.t)}},60000);
 drawCar();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+let instEv=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;$('bInst').style.display='inline-flex'});
+$('bInst').onclick=async()=>{if(!instEv)return;instEv.prompt();await instEv.userChoice.catch(()=>{});instEv=null;$('bInst').style.display='none'};
+window.addEventListener('appinstalled',()=>{$('bInst').style.display='none';toast('App instalada')});
 if(car)map.setView([car.lat,car.lng],18);
 }
 </script>
