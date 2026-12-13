@@ -61,6 +61,8 @@ summary{cursor:pointer;font-weight:600;color:var(--ink);min-height:36px;display:
 button:disabled{opacity:.45}
 #pick{position:fixed;inset:0;background:#0008;display:none;align-items:flex-end;justify-content:center;z-index:3000}
 #pick.on{display:flex}
+.lp{width:22px;height:22px;border-radius:50%;background:#e01b1b;border:3px solid #fff;box-shadow:0 0 0 2px #e01b1b,0 0 0 10px #e01b1b44}
+#map{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 #pick .sheet{background:var(--bg);width:100%;max-width:520px;border-radius:18px 18px 0 0;padding:18px 16px calc(env(safe-area-inset-bottom) + 16px);display:flex;flex-direction:column;gap:10px}
 #pick h2{margin:0 0 4px;font-size:19px}
 #pickL{display:flex;flex-direction:column;gap:10px}
@@ -90,6 +92,7 @@ button:disabled{opacity:.45}
       <span><i style="background:#e01b1b"></i>Línea roja (0/0 nueva): no aparcar en ese lado</span>
       <span><i style="background:#1f3fe0"></i>Línea azul (0/0 existente): no aparcar en ese lado</span>
     </div>
+    <p>Truco: mantén el dedo 1 segundo sobre el mapa para ubicar ahí un coche aparcado.</p>
     <p>Líneas tomadas del plano oficial del sector 2/3 (SMAP, Ajuntament de Palma) y colocadas sobre el mapa con un margen de unos 5 m. El GPS del móvil también falla 5–15 m, así que ante un aviso mira la acera y las señales. <a href="plano-sector-2-3.pdf">Ver plano oficial (PDF)</a></p>
     <div class="row"><button id="bPlace">Colocar coche a mano</button><button id="bFit">Ver todo el sector</button></div>
   </details>
@@ -222,14 +225,16 @@ const zoneTxt={in:'✅ dentro del sector',edge:'✅ calle límite',near:'⚠️ 
 const fmt=(t,o)=>new Date(t).toLocaleString('es-ES',o||{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
 
 /* selector de coche */
-function pick(title,list,cb){
+let pickClose=null;
+function closePick(){$('pick').classList.remove('on');if(pickClose){const f=pickClose;pickClose=null;f()}}
+function pick(title,list,cb,onClose){pickClose=onClose||null;
   const d=$('pick');$('pickT').textContent=title;
   $('pickL').innerHTML=list.map(c=>`<button data-id="${c.id}" style="border-color:${c.col}"><b style="background:${c.col}">${c.tag}</b>${esc(c.name)}${cars[c.id]?`<small>aparcado ${esc(ago(cars[c.id].t))}</small>`:''}</button>`).join('');
   d.classList.add('on');
-  $('pickL').onclick=e=>{const b=e.target.closest('button[data-id]');if(!b)return;d.classList.remove('on');cb(carById(b.dataset.id))};
+  $('pickL').onclick=e=>{const b=e.target.closest('button[data-id]');if(!b)return;closePick();cb(carById(b.dataset.id))};
 }
-$('pickX').onclick=()=>$('pick').classList.remove('on');
-$('pick').onclick=e=>{if(e.target.id==='pick')$('pick').classList.remove('on')};
+$('pickX').onclick=closePick;
+$('pick').onclick=e=>{if(e.target.id==='pick')closePick()};
 
 function saveCar(c,lat,lng,acc){
   const r=check([lat,lng],acc);
@@ -269,6 +274,32 @@ $('bPick').onclick=()=>{const p=CARS.filter(c=>cars[c.id]);if(!p.length){toast('
   pick('¿Qué coche recoges?',p,collect)};
 $('bPlace').onclick=()=>pick('¿Qué coche colocas en el mapa?',CARS,c=>{placing=c;toast(`Toca en el mapa donde está el ${c.name}`)});
 map.on('click',e=>{if(placing){const c=placing;placing=null;saveCar(c,e.latlng.lat,e.latlng.lng,0)}});
+/* mantener pulsado 1 s sobre el mapa = ubicar coche */
+{
+  const mc=map.getContainer();let lpT=null,lpS=null,lpMark=null;
+  const lpIcon=L.divIcon({className:'',html:'<div class="lp"></div>',iconSize:[22,22],iconAnchor:[11,11]});
+  const cancel=()=>{clearTimeout(lpT);lpT=null};
+  mc.addEventListener('pointerdown',e=>{
+    if(e.pointerType==='mouse'&&e.button!==0)return;
+    if(e.target.closest('.leaflet-control,.leaflet-marker-icon'))return;
+    cancel();if(!e.isPrimary)return;
+    lpS={x:e.clientX,y:e.clientY,ev:e};
+    lpT=setTimeout(()=>{lpT=null;
+      const ll=map.mouseEventToLatLng(lpS.ev);
+      try{navigator.vibrate&&navigator.vibrate(40)}catch(_){}
+      lpMark=L.marker(ll,{icon:lpIcon,interactive:false}).addTo(map);
+      const r=check([ll.lat,ll.lng],0);
+      pick('¿Ubicar aquí un coche aparcado?'+(r.c==='line'?' ⚠️ junto a línea roja/azul':r.c==='out'?' ❌ fuera del sector':''),CARS,
+        c=>saveCar(c,ll.lat,ll.lng,0),
+        ()=>{if(lpMark){map.removeLayer(lpMark);lpMark=null}});
+    },1000);
+  });
+  mc.addEventListener('pointermove',e=>{if(lpT&&lpS&&Math.hypot(e.clientX-lpS.x,e.clientY-lpS.y)>10)cancel()});
+  ['pointerup','pointercancel','pointerleave'].forEach(t=>mc.addEventListener(t,cancel));
+  map.on('movestart zoomstart',()=>{if(!progMove)cancel()});
+  mc.addEventListener('contextmenu',e=>e.preventDefault());
+  map.off('contextmenu');
+}
 setInterval(()=>document.querySelectorAll('.ago').forEach(x=>x.textContent=ago(+x.dataset.t)),60000);
 drawCars();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
