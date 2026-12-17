@@ -27,7 +27,7 @@ header .p{background:#fff;color:var(--ora);font-weight:800;border-radius:8px;pad
 header span{margin-left:auto;font-size:13px;opacity:.9}
 #map{flex:1;min-height:0}
 #st{padding:7px 12px;font-size:14px;font-weight:600;color:#fff;background:var(--mut);display:flex;gap:8px;align-items:center}
-#st.in{background:var(--ok)}#st.edge{background:var(--ok)}#st.near{background:var(--warn)}#st.out,#st.line{background:var(--bad)}
+#st.in{background:var(--ok)}#st.edge{background:var(--ok)}#st.near{background:var(--warn)}#st.out,#st.line{background:var(--bad)}#st.half{background:#ef6c00}
 #st small{font-weight:400;opacity:.9;margin-left:auto;text-align:right;white-space:nowrap}
 #panel{display:none;background:var(--bg);padding:4px 14px calc(env(safe-area-inset-bottom) + 10px);max-height:50vh;overflow:auto}
 body.open #panel{display:block}
@@ -165,10 +165,20 @@ function inside(pt,pg){let c=false;for(let i=0,j=pg.length-1;i<pg.length;j=i++){
 function edgeD(pt){let d=1e9;const pg=ORA.sector;for(let i=0,j=pg.length-1;i<pg.length;j=i++)d=Math.min(d,segD(pt,pg[j],pg[i]));return d}
 function lineD(pt){let best={d:1e9,c:''};for(const c of ['red','blue'])for(const s of ORA[c]){const d=segD(pt,s[0],s[1]);if(d<best.d)best={d,c}}return best}
 const LINE_WARN=12;
+/* ¿hay línea de no aparcar a ambos lados de la calle, o solo en uno? */
+function sides(pt){
+  const L=[];for(const c of ['red','blue'])for(const sg of ORA[c]){const d=segD(pt,sg[0],sg[1]);if(d<=22){const A=xy(sg[0],pt),B=xy(sg[1],pt);
+    const vx=B[0]-A[0],vy=B[1]-A[1],n=Math.hypot(vx,vy)||1;L.push({c,d,u:[vx/n,vy/n],side:Math.sign(-A[0]*vy+A[1]*vx)})}}
+  if(!L.length)return null;L.sort((a,b)=>a.d-b.d);const n=L[0];
+  const both=L.some(o=>o!==n&&Math.abs(o.u[0]*n.u[0]+o.u[1]*n.u[1])>0.9&&o.side!==n.side&&o.d<=22);
+  return{n,both};
+}
 function check(pt,acc){
   const inn=inside(pt,ORA.sector),de=edgeD(pt),ln=lineD(pt),tol=Math.max(acc||0,10);
   const col=ln.c==='red'?'roja':'azul';
-  if(ln.d<=LINE_WARN)return{c:'line',t:`⚠️ Junto a línea ${col} (${Math.round(ln.d)} m): no aparques en ese lado`,inn};
+  if(ln.d<=LINE_WARN){const sd=sides(pt);
+    if(sd&&!sd.both)return{c:'half',t:`🟠 Calle con un lado prohibido (línea ${col} a ${Math.round(ln.d)} m): aparca solo en el otro lado`,inn};
+    return{c:'line',t:`⛔ Línea a los dos lados: no aparques en esta calle`,inn};}
   if(de<=tol)return{c:inn?'edge':'near',t:inn?`Calle límite (línea negra): puedes aparcar`:`En el límite del sector (${Math.round(de)} m): mira las señales`,inn};
   if(inn)return{c:'in',t:`✅ Dentro del sector 2/3`+(ln.d<40?` · línea ${col} a ${Math.round(ln.d)} m`:''),inn};
   return{c:'out',t:`❌ Fuera del sector 2/3 (a ${Math.round(de)} m)`,inn};
@@ -255,7 +265,7 @@ if(!cars){cars={};const old=ld('ora23.car',null);if(old)cars.jazz=old;sv(K.cars,
 const markers={};let placing=null;
 const icon=c=>L.divIcon({className:'',html:`<div class="cari"><span style="background:${c.col}">${c.tag}</span>🚗</div>`,iconSize:[44,44],iconAnchor:[22,30]});
 const ago=t=>{const m=Math.round((Date.now()-t)/60000);return m<1?'ahora mismo':m<60?`hace ${m} min`:m<1440?`hace ${Math.floor(m/60)} h ${m%60} min`:`hace ${Math.floor(m/1440)} d`};
-const zoneTxt={in:'✅ dentro del sector',edge:'✅ calle límite',near:'⚠️ en el límite',out:'❌ fuera del sector',line:'⚠️ junto a línea roja/azul'};
+const zoneTxt={in:'✅ dentro del sector',edge:'✅ calle límite',near:'⚠️ en el límite',out:'❌ fuera del sector',line:'⛔ calle con línea a los dos lados',half:'🟠 calle con un lado prohibido: comprueba la acera'};
 const fmt=(t,o)=>new Date(t).toLocaleString('es-ES',o||{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
 
 /* selector de coche */
@@ -276,7 +286,7 @@ function saveCar(c,lat,lng,acc){
   cars[c.id]=rec;sv(K.cars,cars);
   const h=ld(K.hist,[]);h.unshift(rec);sv(K.hist,h.slice(0,20));
   drawCars();
-  toast(`${c.name}: `+(r.c==='line'?'guardado · ¡ojo! junto a línea de no aparcar':r.c==='out'?'guardado · ¡ojo, fuera del sector!':'aparcamiento guardado'));
+  toast(`${c.name}: `+(r.c==='line'?'guardado · ¡ojo! calle con línea a los dos lados':r.c==='half'?'guardado · ¡ojo! comprueba que estás en el lado sin línea':r.c==='out'?'guardado · ¡ojo, fuera del sector!':'aparcamiento guardado'));
 }
 function collect(c){delete cars[c.id];sv(K.cars,cars);drawCars();toast(`${c.name} recogido`)}
 function drawCars(){
@@ -324,7 +334,7 @@ map.on('click',e=>{if(placing){const c=placing;placing=null;saveCar(c,e.latlng.l
       try{navigator.vibrate&&navigator.vibrate(40)}catch(_){}
       lpMark=L.marker(ll,{icon:lpIcon,interactive:false}).addTo(map);
       const r=check([ll.lat,ll.lng],0);
-      pick('¿Ubicar aquí un coche aparcado?'+(r.c==='line'?' ⚠️ junto a línea roja/azul':r.c==='out'?' ❌ fuera del sector':''),CARS,
+      pick('¿Ubicar aquí un coche aparcado?'+(r.c==='line'?' ⛔ línea a los dos lados':r.c==='half'?' 🟠 un lado prohibido':r.c==='out'?' ❌ fuera del sector':''),CARS,
         c=>saveCar(c,ll.lat,ll.lng,0),
         ()=>{if(lpMark){map.removeLayer(lpMark);lpMark=null}});
     },1000);

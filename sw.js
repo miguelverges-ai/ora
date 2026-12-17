@@ -1,5 +1,5 @@
 // Red primero (siempre comprobando si hay versión nueva); sin conexión usa la última copia guardada.
-const CACHE='ora23-v13';
+const CACHE='ora23-v14';
 const LOCAL=['./','./index.html','./manifest.json','./icon-192.png','./icon-512.png','./icon-maskable-512.png','./favicon.png','./apple-touch-icon.png'];
 const CDN=['https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css',
  'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js',
